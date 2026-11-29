@@ -1,0 +1,24 @@
+diff --git a/src/lib/fftools/libavutil/thread.h b/src/lib/fftools/libavutil/thread.h
+index 4cc9915..c49e808 100644
+--- a/src/lib/fftools/libavutil/thread.h
++++ b/src/lib/fftools/libavutil/thread.h
+@@ -24,7 +24,9 @@
+ 
+ #include "config.h"
+ 
+-#if HAVE_PRCTL
++// mediaxx 内置的 fftools 用的是 Linux 版 config.h（HAVE_PRCTL 为 1），
++// 而 Apple 平台没有 <sys/prctl.h>，也没有 prctl()，这里按平台跳过
++#if HAVE_PRCTL && !defined(__APPLE__)
+ #include <sys/prctl.h>
+ #elif (HAVE_PTHREAD_SETNAME_NP || HAVE_PTHREAD_SET_NAME_NP) && HAVE_PTHREAD_NP_H
+ #include <pthread_np.h>
+@@ -217,7 +219,7 @@ static inline int ff_thread_setname(const char *name)
+ {
+     int ret = 0;
+ 
+-#if HAVE_PRCTL
++#if HAVE_PRCTL && !defined(__APPLE__)
+     ret = AVERROR(prctl(PR_SET_NAME, name));
+ #elif HAVE_PTHREAD_SETNAME_NP
+ #if defined(__APPLE__)

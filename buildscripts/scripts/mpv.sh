@@ -51,6 +51,8 @@ else
 	target_options="-Dcoreaudio=enabled -Daudiounit=disabled -Davfoundation=enabled -Dios-gl=disabled -Dcocoa=disabled -Dgl-cocoa=disabled -Dvideotoolbox-gl=enabled -Dvideotoolbox-pl=disabled -Dmacos-cocoa-cb=disabled -Dswift-build=disabled"
 fi
 
+# mpv 0.42 新增了几个会自动探测的可选依赖：dvda（libdvdread）、libcurl（流后端）、
+# subrandr（字幕渲染）。不显式关掉时，编译机装了对应的开发包就会链进来，产物多出运行期依赖
 # c++std: libjxl、shaderc
 # 由 mediaxx 静态链接标准库并导出符号，libmpv 用 --default-library=static 产出 libmpv.a
 LDFLAGS="$LDFLAGS -L$prefix_dir/lib/ $default_ld_cxx_stdlib -lm -liconv" CFLAGS="$CFLAGS " CXXFLAGS="$CXXFLAGS " meson setup $build \
@@ -91,6 +93,7 @@ LDFLAGS="$LDFLAGS -L$prefix_dir/lib/ $default_ld_cxx_stdlib -lm -liconv" CFLAGS=
 	-Ddvdnav=disabled \
 	-Ddvbin=disabled \
 	-Dcdda=disabled \
+	-Ddvda=disabled \
 	-Djpeg=disabled \
 	-Dvapoursynth=disabled \
 	\
@@ -99,6 +102,7 @@ LDFLAGS="$LDFLAGS -L$prefix_dir/lib/ $default_ld_cxx_stdlib -lm -liconv" CFLAGS=
 	-Dlibarchive=enabled \
 	-Drubberband=enabled \
 	-Dlcms2=enabled \
+	-Dlibcurl=disabled \
 	\
 	-Dalsa=disabled \
 	-Dpipewire=disabled \

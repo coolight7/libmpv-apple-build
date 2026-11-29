@@ -13,12 +13,17 @@ v_mbedtls=3.6.7
 v_shaderc=2025.3
 v_dav1d=1.5.4
 v_libxml2=2.15.4
-v_libplacebo=7.360.1
-v_ffmpeg=9.0.1
-# 仅用于记录：mpv 源码改为 clone 我们自己的分支 https://github.com/coolight7/mpv 的 master
-v_mpv=0.41.0
+# mpv 0.42 起要求 libplacebo >= 7.387.0（用到了新的 vulkan 相关接口），不再跟随上游最新版本
+v_libplacebo=7.387.0
+# https://ffmpeg.org/download.html
+v_ffmpeg=9.0.2
+# mpv 使用 fork 的 extend 分支（官方 0.42.0 基础上增加了音频分析相关的接口），
+# 实际编译的是 fork 分支，这个版本号只表示 fork 分支基于的官方版本
+v_mpv=0.42.0
 v_libogg=1.3.6
 v_libvpx=1.14
+# mediaxx 的依赖库（cxx_utilxx_base / cxx_utilxx）只用 Boost 头文件，版本与 mediaxx 侧保持一致
+v_boost=1.92.0
 
 
 ## Dependency tree

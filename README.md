@@ -23,7 +23,7 @@ pip3 install {需要的库}
   再由 mediaxx 合并成一个动态库，不再有「多库 / 单库」的开关
 - 产物：`output/iOS/arm64/libmediaxx.dylib`、`output/Darwin/arm64/libmediaxx.dylib`
     - 依赖只剩系统框架与 `/usr/lib/libiconv.2.dylib`
-    - 导出的符号是 `mediaxx_*` 与 `mpv_*`（当前 66 个，同时输出 `libmediaxx_def_syms.txt` 清单）
+    - 导出的符号是 `mediaxx_*` 与 `mpv_*`（当前 78 个，同时输出 `libmediaxx_def_syms.txt` 清单）
 - 手动编译：
 ```sh
 cd ${项目根目录}/buildscripts/
@@ -39,6 +39,47 @@ cd test/runtime-check && ./run.sh  # 运行时检查：读媒体信息 x40 + 播
 ```
 - 应用侧注意：`mpv_*` 在这个库里是导出符号，原来用 `DynamicLibrary.open('libmpv.2.dylib')`
   加载 mpv 的地方要改成打开 `libmediaxx.dylib`，否则会找不到 mpv 接口
+
+## 更新记录：ffmpeg 9.0.2 / mpv extend 0.42.0 / libplacebo 7.387.0
+- 依赖版本统一写在 [buildscripts/include/depinfo.sh](buildscripts/include/depinfo.sh)
+- `ffmpeg` 由 `9.0.1` 更新到 `9.0.2`
+    - 现有补丁（`remove-dll-version`、`id3v2-picture`、`disable-install-ln`、
+      `ffmpeg-fix-ios-hdr-texture`、`rename-apv-parser-static-close`）在 9.0.2 源码上仍能直接应用，没有重新生成
+- `ffmpeg` 滤镜白名单补齐：在原来只有播放必需项的基础上，增加均衡/动态/空间/调制类音效，
+  以及反交错/锐化降噪/调色/几何/合成类视频滤镜，与 Windows / Android 构建保持一致
+    - 实际启用 44 → 154 个（iOS、Darwin 两个平台一致）
+    - 没有加 `headphone`（要额外的 HRIR 文件）和 `bwdif_cuda`（要 CUDA）
+- ffmpeg 解码器 / 解复用器清单与 Android 构建对齐：删掉 ffmpeg 9 已经移除的旧组件
+  （`bmv_audio`、`eatgq`、`escape124`、`smush`、`segafilm`、`redspark` 等），
+  保留本项目启用 libjxl 需要的 `libjxl*` 解码器与 `jpegxl_anim` 解复用器
+    - 实际启用 322 个解码器、227 个解复用器
+- `mpv` 由 fork 的 `master` 改为 `extend` 分支（官方 0.42.0 基础上增加音频分析接口），
+  并按 0.42 新增的 meson 选项显式关掉 `dvda`、`libcurl`、`subrandr`，避免编译机装了开发包就多出运行期依赖
+- `libplacebo` 由 `7.360.1` 升到 `7.387.0`：mpv 0.42 的 `meson.build` 要求 `libplacebo >= 7.387.0`
+- `mediaxx` 新版把 `cxx_utilxx_base` / `cxx_utilxx` 等依赖改成 git 子模块，编译脚本跟着调整：
+    - `download-deps.sh` 把 Boost `1.92.0` 的头文件解包到 `deps/boost`，并给 mediaxx 一起拉子模块。
+      解包用的是 bsdtar 能接受的写法（macOS 自带 tar 不认 GNU tar 的 `--wildcards`）
+    - `scripts/mediaxx.sh` 传 `-DMEDIAXX_BOOST_INCLUDE`、`-DMEDIAXX_OPENSSL_ROOT`、`-DXX_INSTALL_DIR`；
+      缺 Boost 头文件时脚本直接报错退出，不会编到一半才失败
+    - `-DBUILD_SHARED_LIBS` 改成 `OFF`：依赖库不再编成 dylib，产物里不会多出 `libuchardet.dylib`
+      这类运行期依赖（应用里没带就会 `dlopen` 失败）
+    - `-DCMAKE_CXX_STANDARD_LIBRARIES` 补 `-lz -lzstd -lbrotli*`：静态 `libssl.a` / `libcrypto.a`
+      的这些依赖没有写在 `cxx_utilxx` 的 CMakeLists 里，而 macOS 的动态库不允许带未定义符号
+    - `-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH`：`CMAKE_FIND_ROOT_PATH` 指向前缀后 config 模式的
+      `find_package` 只在根目录里找，会找不到 mediaxx 自己在构建目录里生成的 `BoostConfig.cmake`
+- 新增补丁 `patches/mediaxx/mediaxx-0001-fix-fftools-thread-h-on-apple.patch`：
+  mediaxx 内置的 fftools 用的是 Linux 版 `config.h`（`HAVE_PRCTL` 为 1），Apple 平台没有
+  `<sys/prctl.h>` 也没有 `prctl()`，不加这个补丁编 `lib/fftools/*` 直接报 `file not found`
+- `bundle_default.sh`：
+    - 编译前用 `git fetch` + `git reset --hard` 对齐 mpv `extend` 与 mediaxx 远端分支
+      （fork 分支合并上游后会强推，浅克隆上 `git pull` 会失败），随后重新执行 `patch.sh`
+    - 删掉 `if [ ! -f "scripts/ffmpeg" ]` 这个写反的判断，`scripts/ffmpeg.sh` 直接按 `flavors/default.sh` 覆盖
+- 本次编译结果（iOS、Darwin 都是重新全量编译）：
+    - 导出符号 78 个（54 个 `mpv_*` + 24 个 `mediaxx_*`，比上一版多 12 个 `mediaxx_*` 接口）
+    - 产物大小：macOS 32.2 MB、iOS 31.5 MB；依赖仍然只有系统框架与 `/usr/lib/libiconv.2.dylib`
+    - `test/runtime-check/run.sh` 通过（读媒体信息 x40、播放并关闭 x20，没有崩溃）
+- 更新依赖版本后要重新编译，注意 prefix 里旧的 `libplacebo.a` 必须先删掉，
+  否则 `build.sh` 看到文件存在会跳过重新编译（ffmpeg / mpv / mediaxx 由 `--prebuild-rm-ffm-mpv-mediaxx` 处理）
 
 ## 更新记录：macOS 零拷贝硬解（VideoToolbox → GL）
 - macOS 打开 `videotoolbox-gl`，`hwdec=auto` 现在会选中零拷贝的 `videotoolbox`，不再是回拷的 `videotoolbox-copy`

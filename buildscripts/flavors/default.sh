@@ -56,6 +56,10 @@ fi
 # - metal / appkit / coreimage / avfoundation 在本项目里没有使用者：它们只服务
 #   yadif_videotoolbox、coreimage 这些滤镜和 avfoundation 输入输出设备，而滤镜与设备都在白名单里关掉了。
 #   显式关闭可以让 configure 少做几次框架探测，也避免链接这些用不到的框架
+# - 滤镜白名单：在播放必需项之外补充均衡/动态/空间/调制/修复等音效，以及反交错/锐化降噪/调色/几何/合成等视频滤镜，
+#   与 Windows / Android 构建保持一致（headphone 除外：它需要额外的 HRIR 文件；bwdif_cuda 需要 CUDA）
+# - 解码器 / 解复用器白名单同样跟 Android 构建保持一致：ffmpeg 9 里已经删掉的旧解码器不再列出，
+#   本项目额外启用了 libjxl，所以保留 libjxl* 解码器与 jpegxl_anim 解复用器
 # --disable-shared --enable-static：只产出静态库（libav*.a），和静态 libmpv 一起由 mediaxx
 # 合并成单个 libmediaxx.dylib，不再产出 libav*.dylib
 ../configure $extend_args \
@@ -199,14 +203,14 @@ fi
     --enable-encoder=mjpeg,mjpeg_*,anull,vnull \
 	\
 	--disable-decoders \
-	--enable-decoder=aac*,ac3*,acelp_*,alac,als,amrnb,amrwb,amv,ansi,anull,ape,apng,atrac*,av1,av1_*,avrn,avrp,avs,avui,bitpacked,bmv_audio,cavs,cbd2_dpcm,cfhd,clearvideo,cljr,cyuv,dca,dds,derf_dpcm,dfpwm,dirac,dnxhd,dolby_e,dpx,dsd_*,dsicinaudio,dsicinvideo,dss_sp,dst,dvaudio,dvvideo,dxtory,dxv,eac3,eacmv,eamad,eatgq,eatgv,eatqi,eightbps,eightsvx_exp,eightsvx_fib,escape124,escape130,evrc,exr,fastaudio,ffv1,ffvhuff,ffwavesynth,fic,fits,flac,flashsv,flashsv2,flv,fmvc,fraps,frwu,ftr,g2m,g729,gdv,gif,gremlin_dpcm,h261,h263*,h264*,hap,hdr,hevc*,hnm4_video,hq_hqa,hqx,huffyuv,hymt,iac,idf,iff_ilbm,ilbc,imc,imm4,imm5,interplay_acm,interplay_dpcm,interplay_video,jpeg2000,jpegls,jv,kgv1,kmvc,lagarith,lead,libdav1d,libdavs2,libjxl*,libopus,libuavs3d,libvorbis,libvpx*,loco,lscr,m101,mace3,mace6,magicyuv,media100,metasound,misc4,mjpeg*,mlp,mmvideo,mobiclip,motionpixels,mp1*,mp2*,mp3*,mpc*,mpeg*,mpl2,msa1,mscc,msmpeg*,msnsiren,msp2,msrle,mss*,msvideo1,mszh,mts2,mv30,mvc1,mvc2,mvdv,mvha,mwsc,mxpeg,notchlc,nuv,on2avc,opus,osq,paf_audio,paf_video,pam,pbm,pcm_*,pcx,pdv,pfm,pgm,pgmyuv,pgx,phm,photocd,pictor,pixlet,pjs,png,ppm,prores,prores_raw,prosumer,ptx,qcelp,qdraw,qoa,qoi,qpeg,qtrle,r10k,r210,ra_144,ra_288,ralf,rasc,rawvideo,rka,rl2,roq,rpza,rscc,rtv1,rv*,s302m,sanm,sbc,scpr,screenpresso,sdx2_dpcm,sga,sgi,sgirle,sheervideo,simbiosis_imx,siren,smackaud,smc,smvjpeg,snow,sp5x,speedhq,speex,srgc,sunrast,svq1,svq3,tak,targa,targa_y216,tdsc,text,theora,tiff,truehd,truemotion1,truemotion2,truemotion2rt,tscc,tscc2,tta,twinvq,ulti,utvideo,vb,vble,vbn,vc1*,vmdaudio,vmdvideo,vmix,vnull,vorbis,vp*,vqc,vvc*,wady_dpcm,wavarc,wavpack,wbmp,wcmv,webp,webp_anim,wmalossless,wmapro,wmav*,wmv*,wnv1,wrapped_avframe,xbin,xbm,xface,xl,xpm,xwd,y41p,ylc,yop,yuv4,zero12v,zerocodec \
+	--enable-decoder=aac*,ac3*,acelp_*,alac,als,amrnb,amrwb,amv,ansi,anull,ape,apng,atrac*,av1,av1_*,avrn,avrp,avs,avui,bitpacked,cavs,cfhd,clearvideo,dca,dds,dfpwm,dirac,dnxhd,dolby_e,dpx,dsd_*,dss_sp,dst,dvaudio,dvvideo,dxtory,dxv,eac3,eacmv,eightbps,eightsvx_exp,eightsvx_fib,exr,fastaudio,ffv1,ffvhuff,ffwavesynth,fic,fits,flac,flashsv,flashsv2,flv,fmvc,fraps,frwu,ftr,g729,gdv,gif,h261,h263*,h264*,hap,hdr,hevc*,hq_hqa,hqx,huffyuv,hymt,iac,idf,iff_ilbm,imc,imm4,imm5,jpeg2000,jpegls,kgv1,kmvc,lagarith,lead,libdav1d,libopus,libuavs3d,libvorbis,libvpx*,loco,lscr,mace3,mace6,magicyuv,media100,metasound,misc4,mjpeg*,mlp,mmvideo,mobiclip,mp1*,mp2*,mp3*,mpc*,mpeg*,mpl2,msa1,mscc,msmpeg*,msnsiren,msp2,msrle,mss*,msvideo1,mszh,mts2,mv30,mvc1,mvc2,mvdv,mvha,mwsc,mxpeg,notchlc,nuv,on2avc,opus,osq,paf_audio,paf_video,pam,pbm,pcm_*,pcx,pdv,pfm,pgm,pgmyuv,pgx,phm,photocd,pictor,pixlet,pjs,png,ppm,prores,prores_raw,prosumer,ptx,qdraw,qoa,qoi,qpeg,qtrle,r10k,r210,ra_144,ra_288,ralf,rasc,rawvideo,rka,rpza,rscc,rtv1,rv*,s302m,sbc,sga,sgi,sgirle,sheervideo,simbiosis_imx,siren,smackaud,smc,smvjpeg,snow,sp5x,speedhq,speex,srgc,sunrast,svq1,svq3,tak,targa,targa_y216,tdsc,text,theora,tiff,truehd,tscc,tscc2,tta,twinvq,ulti,utvideo,vb,vble,vbn,vc1*,vmix,vnull,vorbis,vp*,vqc,vvc*,wavarc,wavpack,wbmp,wcmv,webp,webp_anim,wmalossless,wmapro,wmav*,wmv*,wnv1,wrapped_avframe,xbin,xbm,xface,xl,xpm,xwd,y41p,ylc,yop,yuv4,zero12v,zerocodec,libjxl* \
 	\
 	\
 	--disable-muxers \
     --enable-muxer=image2*,mjpeg,null \
 	\
 	--disable-demuxers \
-	--enable-demuxer=aa,aac,aax,ac3,ac4,aiff,alp,amr,amrnb,amrwb,apac,ape,apm,apng,apv,argo_asf,argo_brp,argo_cvg,asf,asf_o,ast,au,av1,avi,avr,avs,avs2,avs3,bintext,bit,bitpacked,caf,cavsvideo,cdg,cine,concat,dash,data,daud,derf,dfpwm,dirac,dnxhd,dsf,dsicin,dss,dts,dtshd,dv,eac3,evc,ffmetadata,filmstrip,fits,flac,flic,flv,g722,g726,g726le,g729,gif,h261,h263,h264,hcom,hevc,hls,hnm,iamf,ico,idcin,idf,iff,ifv,ilbc,image2*,image_*,ircam,iss,iv8,ivf,jpegxl_anim,lc3,live_flv,loas,luodat,m4v,matroska,mjpeg,mjpeg_2000,mlp,mlv,mov,mp3,mpc,mpc8,mpegps,mpegts,mpegtsraw,mpegvideo,mpjpeg,mtv,mv,mvi,mxf,mxg,nc,nistsphere,nsp,nsv,nut,obu,ogg,oma,osq,paf,pcm_*,pdv,pjs,pmp,pp_bnk,pva,pvf,qcp,qoa,r3d,rawvideo,rcwt,redspark,rka,rl2,rm,rsd,rso,s337m,sap,sbc,scd,sdp,sdr2,sdx,segafilm,ser,sga,siff,simbiosis_imx,sln,smjpeg,smush,sox,spdif,sup,swf,tak,threedostr,truehd,tta,ty,vc1,vc1t,vividas,vivo,vmd,voc,vqf,vvc,w64,wady,wav,wavarc,webm_dash_manifest,webp_anim,wsd,wsvqa,wtv,wv,wve,xa,xbin,xmd,xmv,xwma,yop,yuv4mpegpipe \
+	--enable-demuxer=aa,aac,aax,ac3,ac4,aiff,alp,amr,amrnb,amrwb,apac,ape,apm,apng,apv,asf,asf_o,ast,au,av1,avi,avr,avs,avs2,avs3,bintext,bit,bitpacked,caf,cavsvideo,cdg,cine,concat,dash,data,daud,dfpwm,dirac,dnxhd,dsf,dss,dts,dtshd,dv,eac3,evc,ffmetadata,filmstrip,fits,flac,flic,flv,g722,g726,g726le,g729,gif,h261,h263,h264,hcom,hevc,hls,hnm,iamf,ico,idf,iff,ifv,image2*,image_*,iss,iv8,ivf,lc3,live_flv,loas,luodat,m4v,matroska,mjpeg,mjpeg_2000,mlp,mlv,mov,mp3,mpc,mpc8,mpegps,mpegts,mpegtsraw,mpegvideo,mpjpeg,mtv,mv,mvi,mxf,mxg,nc,nistsphere,nsp,nsv,nut,obu,ogg,oma,osq,paf,pcm_*,pdv,pjs,pmp,pva,pvf,qoa,r3d,rawvideo,rcwt,rka,rm,rsd,rso,s337m,sap,sbc,scd,sdp,sdr2,sdx,sga,siff,simbiosis_imx,sln,smjpeg,sox,spdif,sup,swf,tak,truehd,tta,ty,vc1,vc1t,vividas,vivo,voc,vqf,vvc,w64,wady,wav,wavarc,webm_dash_manifest,webp_anim,wsd,wsvqa,wtv,wv,wve,xa,xbin,xmd,xmv,xwma,yop,yuv4mpegpipe,jpegxl_anim \
 	\
     --disable-filters \
 	--enable-filter=format \
@@ -219,10 +223,10 @@ fi
 	--enable-filter=silencedetect,silenceremove \
 	--enable-filter=acompressor \
 	--enable-filter=alimiter \
-	--enable-filter=atrim \
+	--enable-filter=acopy \
 	--enable-filter=aecho \
 	--enable-filter=afade \
-	--enable-filter=acopy \
+	--enable-filter=atrim \
 	--enable-filter=amovie \
 	--enable-filter=apulsator \
 	--enable-filter=bs2b \
@@ -244,7 +248,25 @@ fi
 	--enable-filter=aresample \
 	--enable-filter=sinc \
 	--enable-filter=sine \
-	--enable-filter=vibrato,tremolo \
+    --enable-filter=vibrato,tremolo \
+	--enable-filter=bwdif,vflip,rotate,yadif \
+	--enable-filter=treble,highpass,lowpass,highshelf,lowshelf,bandpass,bandreject,allpass,biquad,tiltshelf \
+	--enable-filter=acrossfade,sidechaincompress,ametadata,select,trim,movie \
+	--enable-filter=testsrc,testsrc2,smptebars,smptehdbars,pal100bars,pal75bars,rgbtestsrc,allrgb,allyuv,color,colorspectrum,haldclutsrc,colorchart,yuvtestsrc,zoneplate \
+	--enable-filter=superequalizer,anequalizer,asplit \
+	--enable-filter=agate,sidechaingate,mcompand,asoftclip,dynaudnorm,deesser,adynamicequalizer,adynamicsmooth,acontrast \
+	--enable-filter=chorus,flanger,aphaser,acrusher,crystalizer,aexciter \
+	--enable-filter=haas,extrastereo,virtualbass,asubboost,asubcut,asupercut,asuperpass,asuperstop \
+	--enable-filter=adelay,apad,adeclick,adeclip,anlmdn,aeval \
+	--enable-filter=unsharp,cas,gblur,avgblur,atadenoise,deband,gradfun \
+	--enable-filter=hue,colorbalance,colorlevels,colorchannelmixer,curves,lut,lutrgb,lutyuv \
+	--enable-filter=crop,pad,transpose,hflip \
+	--enable-filter=overlay,drawbox,drawgrid \
+	--enable-filter=split,setpts,asetpts,setsar,setdar,settb,setparams,fps,concat,geq \
+	--enable-filter=minterpolate,nlmeans,bm3d,dctdnoiz \
+	--enable-filter=surround \
+	--enable-filter=ebur128,astats,replaygain,signalstats \
+	--enable-filter=blackdetect,vfrdet \
 	\
 	--disable-protocols \
     --enable-protocol=async,cache,crypto,data,file,pipe,http,https,httpproxy,subfile,tcp,udp,tls

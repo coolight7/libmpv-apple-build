@@ -152,10 +152,24 @@ fi
 # brotli
 [ ! -d brotli ] && git clone --depth 1 https://github.com/google/brotli.git brotli
 
+# boost（只解头文件）
+# mediaxx 的依赖库 cxx_utilxx_base / cxx_utilxx 用 Boost.Asio 等头文件，不链接 Boost 编译库；
+# 解包成 deps/boost/boost/... 后，编译 mediaxx 时用 -DMEDIAXX_BOOST_INCLUDE 传进去。
+# macOS 自带的 tar 是 bsdtar，不认 GNU tar 的 --wildcards，直接把要解的名字写成模式参数
+if [ ! -f boost/boost/version.hpp ]; then
+	mkdir -p boost
+	$WGET "https://archives.boost.io/release/$v_boost/source/boost_${v_boost//./_}.tar.gz" -O - | \
+		tar -xz -C boost --strip-components=1 "boost_${v_boost//./_}/boost/*"
+fi
+
 # mpv
-# 使用我们自己的分支（跟随 mpv master，配合新版 ffmpeg 与自定义功能）
-[ ! -d mpv ] && git clone --depth 1 --branch master https://github.com/coolight7/mpv mpv
+# 使用我们自己的分支 extend（官方 0.42.0 基础上增加音频分析相关的接口）
+[ ! -d mpv ] && git clone --depth 1 --branch extend https://github.com/coolight7/mpv mpv
 
 # mediaxx
-[ ! -d mediaxx ] && git clone --depth 1 https://github.com/coolight7/mediaxx mediaxx
-cd mediaxx && git submodule update --init && cd -
+# 它的依赖库（fmt / simdjson / uchardet / libiconv-native / html2md / cxx_utilxx_base / cxx_utilxx）
+# 是 git 子模块，CMake 配置阶段就要用，必须一起拉下来
+if [ ! -d mediaxx ]; then
+	git clone --depth 1 https://github.com/coolight7/mediaxx mediaxx
+	(cd mediaxx && git submodule update --init)
+fi

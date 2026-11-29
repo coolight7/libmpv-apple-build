@@ -18,18 +18,22 @@ export build_home_dir="$PWD/../"
 
 # --------------------------------------------------
 
-if [ ! -f "scripts/ffmpeg" ]; then
-  rm scripts/ffmpeg.sh
-fi
 cp flavors/default.sh scripts/ffmpeg.sh
 
 # --------------------------------------------------
 source venv/bin/activate
 
-cd deps/mediaxx && git pull && git submodule update --init && cd -
+# fork 的 extend 分支合并上游后会强推（历史被重写），浅克隆上 git pull 会报
+# "refusing to merge unrelated histories"；这里直接对齐远端分支，再重新应用补丁
+# （patch.sh 里每个依赖都会先 git reset --hard）
+( cd deps/mpv && git fetch --depth 1 origin extend && git reset --hard FETCH_HEAD && git submodule update --init )
+# mediaxx 的分支名必须在它自己的目录里取：命令替换在 cd 之前就展开，取到的会是外层仓库的分支
+( cd deps/mediaxx && b="$(git rev-parse --abbrev-ref HEAD)" && [ "$b" = "HEAD" ] && b=main; git fetch --depth 1 origin "$b" && git reset --hard FETCH_HEAD && git submodule update --init )
+# 上面两步把工作区 reset 到了远端分支，之前打过的补丁都没了，这里重新打一遍
+./patch.sh
 
 # coolight --- temp
-# 本次更新（ffmpeg 9.0.1 / 依赖库 / mpv 分支 / mediaxx）需要重新编译 ffmpeg、libmpv、mediaxx
+# 本次更新（ffmpeg 9.0.2 / mpv extend 0.42.0 / libplacebo 7.387.0 / mediaxx）需要重新编译
 ./build.sh --prebuild-rm-ffm-mpv-mediaxx
 # ./build.sh --prebuild-rm-mediaxx # 只清理 mediaxx 重新编译
 # ./build.sh
